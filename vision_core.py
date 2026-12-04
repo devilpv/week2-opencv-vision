@@ -1,4 +1,5 @@
 import cv2
+import numpy as np
 def inspect_image(img, thresh_val, min_area):
     # 1. 拷贝画布 result = img.copy() -> 转灰度 -> 高斯滤波
     result = img.copy() 
@@ -21,8 +22,30 @@ def inspect_image(img, thresh_val, min_area):
             cv2.rectangle(result, (x, y), (x + w, y + h), (0, 255, 0), 2)
             label = f"W:{w} H:{h} A:{int(area)}"
             cv2.putText(result, label, (x, y - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 1)
-
     return binary, result, valid_count
+def inspect_canny(img, low_thresh, high_thresh, min_area):
+    valid_count =0
+    result = img.copy()
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)   
+    blurred = cv2.GaussianBlur(gray,(5,5),0)
+    edges = cv2.Canny(blurred, low_thresh,high_thresh)
+    kernel = np.ones((3, 3), np.uint8)
+    edges1 = cv2.dilate(edges, kernel, iterations=1)
+    closed = cv2.morphologyEx(edges1, cv2.MORPH_CLOSE, kernel) 
+    contours, hierarchy = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE) 
+    for c in contours: 
+                area = cv2.contourArea(c)
+                if area > min_area:
+                    valid_count += 1
+                    print(area)
+                    x, y, w, h = cv2.boundingRect(c)  # 左上角 x, y 以及宽 w, 高 h
+                    cv2.rectangle(result, (x, y), (x + w, y + h), (0, 255, 0), 2)
+                    label = f"W:{w} H:{h} A:{int(area)}"
+                    cv2.putText(result, label, (x, y - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 1)
+    return closed, result, valid_count
+
+
+
 if __name__ == "__main__":
     img = cv2.imread("test.jpg")
     if img is None:
