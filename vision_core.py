@@ -1,6 +1,8 @@
 import cv2
 import numpy as np
 def inspect_image(img, thresh_val, min_area):
+    records = []
+    
     # 1. 拷贝画布 result = img.copy() -> 转灰度 -> 高斯滤波
     result = img.copy() 
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
@@ -21,13 +23,21 @@ def inspect_image(img, thresh_val, min_area):
             x, y, w, h = cv2.boundingRect(c)  # 左上角 x, y 以及宽 w, 高 h
             cv2.rectangle(result, (x, y), (x + w, y + h), (0, 255, 0), 2)
             label = f"W:{w} H:{h} A:{int(area)}"
+            records.append({
+                "编号": valid_count,
+                "宽(px)": w,
+                "高(px)": h,
+                "面积(px²)": int(area)
+            })
             cv2.putText(result, label, (x, y - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 1)
-    return binary, result, valid_count
-def inspect_canny(img, low_thresh, high_thresh, min_area):
+            
+    return binary, result, valid_count, records
+def inspect_canny(img, low_thresh, high_thresh, min_area,size):
     valid_count =0
+    records = []
     result = img.copy()
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)   
-    blurred = cv2.GaussianBlur(gray,(5,5),0)
+    blurred = cv2.GaussianBlur(gray,(size,size),0)
     edges = cv2.Canny(blurred, low_thresh,high_thresh)
     kernel = np.ones((3, 3), np.uint8)
     edges1 = cv2.dilate(edges, kernel, iterations=1)
@@ -41,8 +51,14 @@ def inspect_canny(img, low_thresh, high_thresh, min_area):
                     x, y, w, h = cv2.boundingRect(c)  # 左上角 x, y 以及宽 w, 高 h
                     cv2.rectangle(result, (x, y), (x + w, y + h), (0, 255, 0), 2)
                     label = f"W:{w} H:{h} A:{int(area)}"
+                    records.append({
+                        "编号": valid_count,
+                        "宽(px)": w,
+                        "高(px)": h,
+                        "面积(px²)": int(area)
+                    })
                     cv2.putText(result, label, (x, y - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 1)
-    return closed, result, valid_count
+    return closed, result, valid_count, records
 
 
 
@@ -51,8 +67,9 @@ if __name__ == "__main__":
     if img is None:
         print("读图失败，请检查路径")
     else:    
-        binary, result, count = inspect_image(img, 203, 1000)
+        binary, result, count, records = inspect_image(img, 203, 1000)
         print(count)
+        print(records)
         cv2.imwrite("result_hud.jpg",result)       
         cv2.imshow("Reslut",result)
         cv2.waitKey(0)
