@@ -60,7 +60,48 @@ def inspect_canny(img, low_thresh, high_thresh, min_area,size):
                     cv2.putText(result, label, (x, y - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 1)
     return closed, result, valid_count, records
 
-
+def inspect_rotated(img, low_thresh, high_thresh, min_area, size, hero_area=50000):
+     color =(0,0,0)
+     valid_count =0
+     records = []
+     kind =""
+     result = img.copy()
+     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+     
+     blurred = cv2.GaussianBlur(gray,(size,size),0)
+     edges = cv2.Canny(blurred, low_thresh,high_thresh)
+     kernel = np.ones((3, 3), np.uint8)
+     edges1 = cv2.dilate(edges, kernel, iterations=1)
+     closed = cv2.morphologyEx(edges1, cv2.MORPH_CLOSE, kernel) 
+     contours, hierarchy = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE) 
+     for c in contours: 
+         area = cv2.contourArea(c)
+         if area > min_area:
+            rect = cv2.minAreaRect(c)          # 返回 ((中心x, 中心y), (宽rw, 高rh), 旋转角度angle)
+            box = cv2.boxPoints(rect)          # 把旋转框变成 4 个角点坐标
+            box = np.int32(box)                # 转成整数画图
+            x, y, _, _ = cv2.boundingRect(box)                
+            valid_count += 1
+            print(area)
+            center, (rw, rh), angle = rect
+            if area > hero_area: 
+                color=(0,0,255)
+                kind ="大目标"
+            else:
+                color=(0,255,0) 
+                kind ="小目标"
+            records.append({
+                "编号": valid_count,
+                "宽(px)": int(rw),
+                "高(px)": int(rh),
+                "面积(px²)": int(area),
+                "角度(°)": round(angle, 1),
+                "类别": kind
+            })       
+            cv2.drawContours(result, [box], 0, color, 2)
+            label= f"Ang:{angle:.1f}"
+            cv2.putText(result, label, (x, y - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+     return closed, result, valid_count, records    
 
 if __name__ == "__main__":
     img = cv2.imread("test.jpg")
